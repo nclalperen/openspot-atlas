@@ -59,6 +59,7 @@ def test_osm_file(built):
         "Yalnız Haritada Kafe": "free",
         "Örnek Otel": "available",
         "Ağsız Kafe": None,
+        "Örnek Halk Kütüphanesi": "available",
     }
 
 
@@ -176,5 +177,5 @@ def test_live_run_survives_unreachable_optional_sources(monkeypatch, tmp_path, r
 
     shutil.copy(FIXTURES / "overpass.json", tmp_path / "overpass-2026-01-01.json")
     inputs = export.read_live(region, tmp_path)
-    assert len(inputs.osm) == 4
+    assert len(inputs.osm) == 6
     assert "saved copy" in inputs.skipped[0].reason

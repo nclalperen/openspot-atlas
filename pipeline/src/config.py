@@ -86,6 +86,9 @@ class Rule:
     def matches(self, place_type: str, folded_name: str) -> bool:
         if (self.types and place_type not in self.types) or place_type in self.not_types:
             return False
+        return self.accepts_name(folded_name)
+
+    def accepts_name(self, folded_name: str) -> bool:
         if self.names and not re.search(self.names, folded_name):
             return False
         return not (self.not_names and re.search(self.not_names, folded_name))
@@ -103,6 +106,12 @@ def overture_rules() -> tuple[Rule, ...]:
         )
         for r in _settings()["overture_rules"]
     )
+
+
+def name_fits(category: str, folded_name: str) -> bool:
+    """Whether a name supports a category, for sources that have already chosen one."""
+    rules = [r for r in overture_rules() if r.category == category]
+    return not rules or any(r.accepts_name(folded_name) for r in rules)
 
 
 def osm_categories() -> dict[str, str]:

@@ -2,7 +2,7 @@
 
 An open-source map of places in Istanbul where you can work on a laptop. Visitors will measure the internet speed, and the map will show what they measured.
 
-**Now:** the map shows about 17,000 cafés, libraries, coworking spaces, universities and other places, in Turkish and English. Speed tests are the next stage.
+**Now:** the map shows about 20,000 cafés, libraries, coworking spaces, universities and other places, in Turkish and English. Speed tests are the next stage.
 
 - No account, ads, cookies or analytics
 - No Wi-Fi passwords, ever

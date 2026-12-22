@@ -66,6 +66,59 @@
     "amenity": "cafe",
     "internet_access": "no"
    }
+  },
+  {
+   "type": "node",
+   "id": 7,
+   "lat": 40.994,
+   "lon": 29.034,
+   "tags": {
+    "name": "Örnek İlkokulu",
+    "amenity": "school",
+    "internet_access": "wlan"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8,
+   "lat": 40.995,
+   "lon": 29.035,
+   "tags": {
+    "name": "Örnek Holding",
+    "office": "company",
+    "internet_access": "wlan"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9,
+   "lat": 40.996,
+   "lon": 29.036,
+   "tags": {
+    "name": "Örnek Yayınevi",
+    "amenity": "library"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10,
+   "lat": 40.997,
+   "lon": 29.037,
+   "tags": {
+    "name": "Örnek Halk Kütüphanesi",
+    "amenity": "library",
+    "internet_access": "wlan"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11,
+   "lat": 41.0255,
+   "lon": 29.02,
+   "tags": {
+    "name": "Üsküdar Deneme Kafe",
+    "amenity": "cafe"
+   }
   }
  ]
 }

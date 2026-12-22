@@ -158,13 +158,16 @@ Read `sources[].dataset` and `sources[].license` for every venue and carry them 
 ### 4.3 OpenStreetMap (optional extra layer)
 
 - Query Overpass inside the bounding box for `amenity` = `cafe`, `library` or `coworking_space`, and for anything with `internet_access` = `wlan`, `yes` or `wired`.
+- **Accept only places open to visitors.** The list of tags is in `pipeline/config/regions.yaml`. A Wi-Fi tag alone is not enough: the first live import also brought in schools, offices, a bank and clinics *(tested)*. Never import a place tagged as a school.
+- Apply the name rules of §4.2 too. Of 247 places tagged as a library, 104 were mostly stationers and publishers *(tested)*.
+- Match against the catalogue more loosely than within one source: same normalised name within 75 m, or within 40 m when one name starts like the other and contains all its words ("Espressolab" and "Espressolab Bebek"). Ignore a leading "İBB".
 - Read `internet_access:fee` as a price hint: `no` → `free`, `customers` → `customers`, `yes` → `paid`, anything else → `available`. It does not say how people log in, so never turn it into an `access` value.
 - If the server cannot be reached, reuse the last saved answer.
 - Send a descriptive `User-Agent` with the project URL and no personal details. Make one request per run and cache it.
 - Also take district polygons from Overture `divisions` (`subtype = county`), which are ODbL *(tested)*. Use them to give every venue a district.
 - Everything in this section goes only into the ODbL file (§4.6).
 
-*Not tested: the public Overpass server could not be reached during planning.*
+*Tested: the import runs in the publishing workflow. The Overpass server cannot be reached from every network.*
 
 ### 4.4 İBB municipal Wi-Fi (optional extra layer)
 
@@ -173,7 +176,7 @@ Read `sources[].dataset` and `sources[].license` for every venue and carry them 
 - Set `category = municipal_wifi` and `access = membership`. Leave quota as `unknown`: press reports say the quota was removed in 2024.
 - Confirm the portal's licence before publishing the layer.
 
-*Not tested: the portal refused connections during planning.*
+*Tested: the portal does not answer from the planning machine or from GitHub (22 December 2026). Expect to need a manual download.*
 
 ### 4.5 Merging and stable IDs
 

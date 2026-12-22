@@ -57,8 +57,26 @@ overture_rules:
   - category: bookstore
     types: [bookstore]
 
+# OpenStreetMap tag -> our category. The first match wins. The name rules above apply here too.
+# Only places that welcome visitors are listed. A Wi-Fi tag alone is not enough: people also
+# add it to schools, offices and clinics, and the map must not send anyone there.
 osm_categories:
-  cafe: cafe
-  library: library
-  coworking_space: coworking
-  university: university
+  amenity=cafe: cafe
+  amenity=library: library
+  amenity=coworking_space: coworking
+  amenity=university: university
+  shop=mall: mall
+  shop=books: bookstore
+  amenity=restaurant: other_public
+  amenity=fast_food: other_public
+  amenity=food_court: other_public
+  amenity=bar: other_public
+  amenity=pub: other_public
+  amenity=internet_cafe: other_public
+  amenity=community_centre: other_public
+  amenity=arts_centre: other_public
+  tourism=hotel: other_public
+  tourism=hostel: other_public
+  tourism=museum: other_public
+  tourism=gallery: other_public
+  aeroway=terminal: other_public

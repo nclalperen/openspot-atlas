@@ -64,9 +64,34 @@ def test_refused_ids(region):
 def test_osm_places(region):
     data = json.loads((FIXTURES / "overpass.json").read_text(encoding="utf-8"))
     places = {p.venue.source_key: p for p in fetch_osm.parse(data, region)}
-    assert set(places) == {"osm:node/1", "osm:way/2", "osm:node/3", "osm:node/6"}
-    assert [places[k].wifi for k in sorted(places)] == ["customers", "available", None, "free"]
-    assert places["osm:node/3"].venue.category == "other_public"
+    assert {k: (p.venue.category, p.wifi) for k, p in places.items()} == {
+        "osm:node/1": ("cafe", "customers"),
+        "osm:way/2": ("cafe", "free"),
+        "osm:node/3": ("other_public", "available"),
+        "osm:node/6": ("cafe", None),
+        "osm:node/10": ("library", "available"),
+        "osm:node/11": ("cafe", None),
+    }
+
+
+@pytest.mark.parametrize(
+    ("tags", "name", "expected"),
+    [
+        ({"amenity": "school"}, "ornek ilkokulu", None),
+        ({"amenity": "kindergarten"}, "ornek anaokulu", None),
+        ({"amenity": "clinic"}, "ornek klinik", None),
+        ({"amenity": "bank"}, "ornek bank", None),
+        ({"office": "company"}, "ornek holding", None),
+        ({"building": "residential"}, "ornek residence", None),
+        ({"amenity": "library"}, "ornek yayinevi", None),
+        ({"amenity": "university"}, "ornek college", None),
+        ({"amenity": "restaurant"}, "ornek lokanta", "other_public"),
+        ({"shop": "books", "amenity": "cafe"}, "ornek kitap kafe", "cafe"),
+        ({"tourism": "museum"}, "ornek muzesi", "other_public"),
+    ],
+)
+def test_osm_accepts_only_places_open_to_visitors(tags, name, expected):
+    assert fetch_osm.category_of({**tags, "internet_access": "wlan"}, name) == expected
 
 
 def test_osm_request_is_cached_and_names_no_one(region, tmp_path, monkeypatch):

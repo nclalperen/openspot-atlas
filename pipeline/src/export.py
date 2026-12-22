@@ -213,7 +213,7 @@ def build_osm(venues: Sequence[Venue], inputs: Inputs, region: Region) -> tuple[
     extra: list[OsmPlace] = []
     extra_index = PlaceIndex()
     for place in sorted(inputs.osm, key=lambda p: p.venue.id):
-        if match := index.match(place.venue):
+        if match := index.match(place.venue, other_source=True):
             if place.wifi:
                 wifi[match.id] = place.wifi
         elif not extra_index.match(place.venue):

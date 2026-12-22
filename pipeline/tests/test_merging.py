@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 from src.carry_forward import Missing, State, above_cutoff, carry_forward
-from src.dedupe import merge
+from src.dedupe import PlaceIndex, merge
 from src.model import venue_id
 
 
@@ -26,6 +26,29 @@ def names(venues):
 def test_merge_pairs(make, a, b, metres, merged):
     kept, _ = merge([make("a", a), make("b", b, metres)])
     assert len(kept) == (1 if merged else 2)
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "metres", "same"),
+    [
+        ("Starbucks", "Starbucks", 70, True),
+        ("Starbucks", "Starbucks", 100, False),
+        ("Espressolab", "Espressolab Bebek", 22, True),
+        ("Espressolab", "Espressolab Bebek", 60, False),
+        ("Kronotrop Caddebostan", "Nou Caddebostan", 11, False),
+        ("Moda Kafe", "Kronotrop Moda", 5, False),
+        ("Hasan'ın Yeri", "Ersin'in Yeri", 21, False),
+    ],
+)
+def test_matching_between_two_sources_is_looser(make, a, b, metres, same):
+    index = PlaceIndex([make("a", a)])
+    assert bool(index.match(make("b", b, metres), other_source=True)) is same
+
+
+def test_municipal_library_matches_with_and_without_its_prefix(make):
+    index = PlaceIndex([make("a", "Gülten Akın Kütüphanesi", category="library")])
+    other = make("b", "İBB Gülten Akın Kütüphanesi", 28, "library")
+    assert index.match(other, other_source=True)
 
 
 def test_library_is_not_merged_into_its_university(make):

@@ -12,9 +12,9 @@ from typing import Any
 
 import httpx
 
-from .config import Region, osm_categories, source_url
+from .config import Region, name_fits, osm_categories, source_url
 from .model import Venue
-from .text import clean_name, normalise_name
+from .text import clean_name, fold, has_phone_number, normalise_name
 
 USER_AGENT = "openspot-atlas-pipeline/0.1"
 
@@ -64,22 +64,32 @@ def wifi_value(tags: dict[str, str]) -> str | None:
     return WIFI_BY_FEE.get(tags.get("internet_access:fee", ""), "available")
 
 
+def category_of(tags: dict[str, str], folded_name: str) -> str | None:
+    category = next(
+        (c for tag, c in osm_categories().items() if tags.get(tag.split("=")[0]) == tag.split("=")[1]), None
+    )
+    return category if category and name_fits(category, folded_name) else None
+
+
 def parse(data: dict[str, Any], region: Region) -> list[OsmPlace]:
-    categories, places = osm_categories(), []
+    places = []
     for element in data["elements"]:
         tags = element.get("tags", {})
         point = element if "lat" in element else element.get("center", {})
         name = clean_name(tags.get("name", ""))
-        if "lat" not in point or not name or not normalise_name(name):
+        if "lat" not in point or not normalise_name(name) or has_phone_number(name):
             continue
         if not region.bbox.contains(point["lat"], point["lon"]):
+            continue
+        category = category_of(tags, fold(name))
+        if category is None:
             continue
         venue = Venue(
             source_key=f"osm:{element['type']}/{element['id']}",
             name=name,
             lat=round(point["lat"], 5),
             lng=round(point["lon"], 5),
-            category=categories.get(tags.get("amenity", ""), "other_public"),
+            category=category,
         )
         places.append(OsmPlace(venue, wifi_value(tags)))
     return places
