@@ -1,0 +1,14 @@
+{
+  "mobile": { "16135": "Turkcell", "20978": "TT Mobil", "15897": "Vodafone" },
+  "vpn_or_datacenter": {
+    "13335": "Cloudflare", "36183": "Akamai", "54113": "Fastly", "16509": "Amazon", "14618": "Amazon",
+    "396982": "Google Cloud", "8075": "Microsoft", "24940": "Hetzner", "14061": "DigitalOcean", "16276": "OVH",
+    "20473": "Vultr", "63949": "Linode", "51167": "Contabo", "12876": "Scaleway", "9009": "M247",
+    "212238": "Datacamp", "60068": "Datacamp", "207137": "PacketHub", "136787": "PacketHub",
+    "62371": "Proton", "209103": "Proton"
+  },
+  "never_block": {
+    "9121": "Turk Telekom", "47331": "TTNet", "34984": "Superonline", "12735": "TurkNet",
+    "47524": "Turksat", "8386": "Vodafone Net", "15924": "Vodafone Net"
+  }
+}

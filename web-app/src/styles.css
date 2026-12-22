@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --color-ink: #0f172a;
+  --color-leaf: #047857;
+  --color-mint: #34d399;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+    color-scheme: light;
+  }
+  button,
+  select,
+  summary,
+  input[type='checkbox'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-leaf);
+    outline-offset: 2px;
+  }
+  .on-ink :focus-visible {
+    outline-color: var(--color-mint);
+  }
+}
+
+@layer components {
+  .shell {
+    display: grid;
+    height: 100dvh;
+    grid-template: 'head' auto 'map' minmax(0, 1fr) 'panel' auto / minmax(0, 1fr);
+  }
+  .panel[data-open='true'] {
+    height: 54dvh;
+  }
+  @media (min-width: 56rem) {
+    .shell {
+      grid-template: 'head map' auto 'panel map' minmax(0, 1fr) / 25rem minmax(0, 1fr);
+    }
+    .panel[data-open] {
+      height: auto;
+    }
+  }
+  .notice {
+    @apply rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950;
+  }
+  .chip {
+    @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-400 bg-white px-3 text-sm font-medium text-slate-700 hover:border-ink hover:text-ink;
+  }
+  .chip[aria-pressed='true'] {
+    @apply border-ink bg-ink text-white;
+  }
+  .quiet {
+    @apply inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-leaf hover:bg-emerald-50;
+  }
+  .field {
+    @apply min-h-10 w-full rounded-lg border border-slate-400 bg-white px-2 text-sm;
+  }
+}
+
+.maplibregl-ctrl-attrib {
+  font: 12px var(--font-sans);
+}
+.maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}

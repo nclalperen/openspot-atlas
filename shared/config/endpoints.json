@@ -1,0 +1,25 @@
+{
+  "siteBase": "https://nclalperen.github.io/openspot-atlas/",
+  "dataBase": "./data/",
+  "apiBase": null,
+  "speedOrigin": null,
+  "tileStyleLight": "https://tiles.openfreemap.org/styles/liberty",
+  "tileStyleMinimal": "https://tiles.openfreemap.org/styles/positron",
+  "allowedOrigins": [
+    "https://nclalperen.github.io",
+    "https://appassets.androidplatform.net"
+  ],
+  "links": {
+    "osmCopyright": "https://www.openstreetmap.org/copyright",
+    "osmMap": "https://www.openstreetmap.org/",
+    "openFreeMap": "https://openfreemap.org/",
+    "openMapTiles": "https://openmaptiles.org/",
+    "overture": "https://overturemaps.org/"
+  },
+  "sources": {
+    "overtureListing": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/",
+    "overtureBucket": "s3://overturemaps-us-west-2/release/",
+    "overpass": "https://overpass-api.de/api/interpreter",
+    "ibbCkan": "https://data.ibb.gov.tr/api/3/action/package_search"
+  }
+}

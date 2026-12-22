@@ -1,0 +1,39 @@
+[project]
+name = "openspot-atlas-pipeline"
+version = "0.1.0"
+description = "Builds the OpenSpot Atlas venue catalogue from open data"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+dependencies = [
+  "duckdb>=1.4",
+  "httpx>=0.28",
+  "openpyxl>=3.1",
+  "pyyaml>=6.0",
+  "rapidfuzz>=3.10",
+  "shapely>=2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "../scripts/tests"]
+pythonpath = ["."]
+markers = ["network: reads the live Overture bucket"]
+addopts = "-m 'not network'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["src"]

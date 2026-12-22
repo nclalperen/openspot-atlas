@@ -1,0 +1,64 @@
+regions:
+  istanbul:
+    name: İstanbul
+    timezone: Europe/Istanbul
+    bbox: {xmin: 28.50, ymin: 40.80, xmax: 29.45, ymax: 41.32}
+    launch_area:
+      name: Kadıköy
+      bbox: {xmin: 29.0148, ymin: 40.9500, xmax: 29.1112, ymax: 41.0123}
+    default_radius_m: 65
+    # Larger places need a larger circle. The API accepts 30-120 m.
+    radius_m: {mall: 120, university: 120, ikea: 120}
+    confidence:
+      new: 0.55     # a venue must reach this to be added
+      keep: 0.45    # and stays until it falls below this
+    drop_after_missing_releases: 3
+    # Set to the licence name once someone has read it on the İBB portal.
+    # Until then the municipal Wi-Fi layer is built but not published.
+    ibb_licence: null
+
+# How an Overture place becomes one of our categories. The first matching rule wins.
+#   types      taxonomy.primary must be one of these (left out = any type)
+#   names      at least one pattern must appear in the folded name (see src/text.py)
+#   not_names  none of these may appear
+#   not_types  never these types
+#
+# Overture's labels are reliable for cafes but not for everything. In December 2026
+# most of "coworking_space" was ordinary offices, while Regus, eOfis and Kolektif House
+# were filed as estate agents or advertising agencies. So the name has to agree.
+overture_rules:
+  - category: coworking
+    names:
+      - '\bco ?work'
+      - \bortak ofis
+      - \bortak calisma alan
+      - \bpaylasimli ofis
+      - \bhazir ofis
+      - \b(easywork|eofis|impact hub|justwork|kolektif house|ofisim istanbul)\b
+      - \b(plaza cubes|regus|wework|workhaus|workinton|workland)\b
+    not_names: [\bpost office\b]
+    not_types: [package_locker, atm, post_office]
+  - category: library
+    types: [library, campus_building, college_university, government_office]
+    names: [kutuphane, \blibrary\b, kitaplig, kitaplik, millet kiraathane, okuma salon]
+  - category: university
+    types: [college_university]
+    names: [universit, fakulte, \bfaculty\b, 'yuksek ?okul', kampus, \bcampus\b, yerleske, konservatuvar, \bmyo\b]
+    # Private schools call their sites "campus". They are for children, not visitors.
+    not_names: [okullari, \bcollege\b, kolej, anaokul, ilkokul, lise, hastane, hospital, klinig, kulub, toplulug, yurdu\b, lojman]
+  - category: ikea
+    types: [furniture_store]
+    names: [^ikea$]
+  - category: mall
+    types: [shopping_mall]
+    names: [\bavm\b, \bmall\b, alisveris merkez, \boutlet\b, shopping, \bcarsi, \bpasaj]
+  - category: cafe
+    types: [cafe, coffee_shop]
+  - category: bookstore
+    types: [bookstore]
+
+osm_categories:
+  cafe: cafe
+  library: library
+  coworking_space: coworking
+  university: university

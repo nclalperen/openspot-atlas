@@ -1,0 +1,71 @@
+{
+ "elements": [
+  {
+   "type": "node",
+   "id": 1,
+   "lat": 40.98001,
+   "lon": 29.05001,
+   "tags": {
+    "name": "Örnek Kahve Zinciri",
+    "amenity": "cafe",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers"
+   }
+  },
+  {
+   "type": "way",
+   "id": 2,
+   "center": {
+    "lat": 40.99,
+    "lon": 29.03
+   },
+   "tags": {
+    "name": "Yalnız Haritada Kafe",
+    "amenity": "cafe",
+    "internet_access": "wlan",
+    "internet_access:fee": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3,
+   "lat": 40.991,
+   "lon": 29.031,
+   "tags": {
+    "name": "Örnek Otel",
+    "tourism": "hotel",
+    "internet_access": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4,
+   "lat": 40.992,
+   "lon": 29.032,
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5,
+   "lat": 41.9,
+   "lon": 29.032,
+   "tags": {
+    "name": "Bölge Dışı",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6,
+   "lat": 40.993,
+   "lon": 29.033,
+   "tags": {
+    "name": "Ağsız Kafe",
+    "amenity": "cafe",
+    "internet_access": "no"
+   }
+  }
+ ]
+}

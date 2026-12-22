@@ -1,0 +1,35 @@
+{
+  "reporter": {
+    "secret_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "venue_id": "v_9f3a1c2e8b40",
+    "month": "2026-12",
+    "expected": "6b3fdac627edd372"
+  },
+  "haversine": { "a": [40.9903, 29.0275], "b": [40.9909, 29.0281], "metres": 83.6 },
+  "scoring": {
+    "half_life_days": 35,
+    "ages_days": [1, 10, 35, 70, 120],
+    "down": [42, 18, 55, 30, 8],
+    "up": [12, 6, 20, 9, 2],
+    "expected": { "total_weight": 2.643601, "down_p50": 42, "up_p50": 12, "up_p25": 6 }
+  },
+  "fold": [
+    ["Kadıköy", "kadikoy"],
+    ["IŞIK ÇAĞ Kütüphanesi", "isik cag kutuphanesi"],
+    ["İstanbul", "istanbul"],
+    ["Kâğıthane", "kagithane"],
+    ["Caffè Nero", "caffe nero"],
+    ["D&R / Moda-2", "d r moda 2"],
+    ["𝗠𝗔𝗛𝗟𝗔𝗦", "mahlas"]
+  ],
+  "normalise": [
+    ["IŞIK Kütüphanesi", "isik"],
+    ["Kadıköy", "kadikoy"],
+    ["ÇAĞDAŞ Kahve & Coffee", "cagdas"],
+    ["Cafe", "cafe"],
+    ["İstanbul Üniversitesi", "istanbul universitesi"],
+    ["  Mado   Moda ŞUBESİ ", "mado moda"],
+    ["Café de l'Été", "de l ete"],
+    ["Kâğıt-Kalem", "kagit kalem"]
+  ]
+}
