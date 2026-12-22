@@ -273,6 +273,12 @@ def build_ibb(inputs: Inputs, region: Region) -> dict[str, Any]:
     }
 
 
+def chunked(rows: list[str], head: str, tail: str) -> list[str]:
+    """Several rows per statement, well below D1's limit of 100 KB for one statement."""
+    size = SEED_ROWS_PER_STATEMENT
+    return [head + ",\n".join(rows[i : i + size]) + tail for i in range(0, len(rows), size)]
+
+
 def seed_statements(venues: Sequence[Venue], region: Region) -> list[str]:
     """Upserts that cost nothing for a venue that has not changed."""
     head = "INSERT INTO venues (id, lat, lng, radius_m, active) VALUES\n"
@@ -283,8 +289,23 @@ def seed_statements(venues: Sequence[Venue], region: Region) -> list[str]:
         "OR radius_m IS NOT excluded.radius_m OR active IS NOT excluded.active;\n"
     )
     rows = [f"('{v.id}',{v.lat},{v.lng},{region.radius_for(v.category)},1)" for v in venues]
-    chunks = [rows[i : i + SEED_ROWS_PER_STATEMENT] for i in range(0, len(rows), SEED_ROWS_PER_STATEMENT)]
-    return [head + ",\n".join(chunk) + tail for chunk in chunks]
+    return chunked(rows, head, tail)
+
+
+def alias_statements(state: State) -> list[str]:
+    """Replaced IDs. An owner's removal must follow the venue to its new ID, or it would reappear."""
+    rows = [f"('{old}','{new}')" for old, new in sorted(state.aliases.items())]
+    if not rows:
+        return []
+    tail = (
+        "\nON CONFLICT(old_id) DO UPDATE SET new_id = excluded.new_id WHERE new_id IS NOT excluded.new_id;\n"
+    )
+    move = (
+        "UPDATE OR IGNORE venue_overrides SET venue_id = "
+        "(SELECT new_id FROM venue_aliases WHERE old_id = venue_id)\n"
+        "WHERE venue_id IN (SELECT old_id FROM venue_aliases);\n"
+    )
+    return [*chunked(rows, "INSERT INTO venue_aliases (old_id, new_id) VALUES\n", tail), move]
 
 
 # --- writing -----------------------------------------------------------------
@@ -340,7 +361,7 @@ def write_all(
         (out / f"{region.slug}.ibb.v1.json").unlink(missing_ok=True)
 
     save(out / f"{region.slug}.state.v1.json", asdict(state))
-    statements = seed_statements(seeded, region)
+    statements = seed_statements(seeded, region) + alias_statements(state)
     per_file = SEED_ROWS_PER_FILE // SEED_ROWS_PER_STATEMENT
     for number, start in enumerate(range(0, len(statements), per_file), 1):
         (unpublished / f"seed_{number:02}.sql").write_text(

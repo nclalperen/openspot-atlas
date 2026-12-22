@@ -1,6 +1,6 @@
 # PLAN.md: build order
 
-Each stage ends with something usable. A stage is done when every command in its gate exits 0 **and** its human steps are complete. Do not start a stage early, except that Stages 0 and 1 can run together.
+Each stage ends with something usable. A stage is done when every command in its gate exits 0 **and** its human steps are complete. Do not start a stage early, except that Stages 0 and 1 can run together, and so can the parts of Stage 2 that do not depend on the speed test.
 
 | Stage | Result | Needs |
 |---|---|---|
@@ -63,12 +63,14 @@ Each stage ends with something usable. A stage is done when every command in its
 
 ## Stage 2: Manual tests, public v0.1
 
+**Built before Stage 0 is finished:** step 1, step 3, the owner request form from step 4, and step 5. They stay switched off: `apiBase` is null and `SPEED_TEST_ENABLED` is `false`. Do not set `apiBase` before the privacy policy is public, because the owner form collects contact details.
+
 1. Build the database, checks and endpoints (`SPEC.md` §5).
 2. Build the speed endpoints and web client (`SPEC.md` §7.1-7.4).
 3. Build scoring and the snapshot job (`SPEC.md` §6.1-6.2).
 4. Add the test flow, consent, tags and owner request form to the web app.
-5. Write `scripts/owner_requests.ts` and the command that rejects bad tests.
-6. Write `PRIVACY_POLICY.md` in both languages, and `DEPLOY.md`.
+5. Write `scripts/owner_requests.ts` and `scripts/reject_tests.ts`, the command that rejects bad tests.
+6. Write `PRIVACY_POLICY.md` in both languages, and `DEPLOY.md`. Add steps to `publish.yml` that send the seed files to the database.
 7. Add the access, quota and tag filters and panel sections, and the offline service worker. Stage 1 left them out because there was no data for them.
 
 **Tests that must exist**
@@ -91,7 +93,7 @@ Each stage ends with something usable. A stage is done when every command in its
 ```
 
 ```bash
-(cd snapshot && npm ci && npm test)
+(cd snapshot && npm ci && npm run typecheck && npm test)
 ```
 
 ```bash
@@ -196,6 +198,7 @@ Check structure, not words. The interface may legitimately say "no password need
 | No router or phone identifiers sent | The same lists contain none of `bssid`, `ssid`, `mac`, `imei`, `android_id` |
 | No stored IP or position | `measurements` and `tag_votes` have no `ip`, `lat` or `lng` column |
 | No IP logging | No log call in `worker-api/src` references `CF-Connecting-IP`, `request.cf` or the request body |
+| Cloudflare request logs off | `observability` is `{ "enabled": false }` in `wrangler.jsonc` |
 | No Google services | `com.google.android.gms` and `com.google.firebase` are absent from the resolved Gradle dependencies |
 | No hard-coded addresses | No `https://` address in source outside `endpoints.json`, tests and licence text |
 | Library reporting off | `logAimApiUrl: null` is present wherever `SpeedTest` is created |

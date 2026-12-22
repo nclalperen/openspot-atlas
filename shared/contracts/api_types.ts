@@ -27,6 +27,45 @@ export interface MeasurementAccepted {
   visible_after: string;
 }
 
+/** What visitors and owners can report. Values are listed in enums.json. */
+export interface Facts {
+  access?: string;
+  quota?: string;
+  /** Only with `data_capped`. */
+  quota_mb?: number;
+  /** Only with `time_capped`. */
+  quota_minutes?: number;
+  power_outlets?: string;
+  noise_level?: string;
+  seating_comfort?: string;
+  laptop_policy?: string;
+  ethernet?: string;
+  ssh_blocked?: string;
+  vpn_blocked?: string;
+  git_blocked?: string;
+}
+
+export interface TagVotesRequest {
+  reporter: string;
+  votes: Facts;
+}
+
+export type OwnerRequestType = 'update_specs' | 'delist_venue' | 'report_closed';
+
+export interface OwnerRequest {
+  request_type: OwnerRequestType;
+  contact: string;
+  /** Only with `update_specs`. */
+  facts?: Facts;
+  note?: string;
+}
+
+export interface Health {
+  status: 'ok';
+  version: string;
+  testing: boolean;
+}
+
 export type ApiErrorCode =
   | 'INVALID_BODY'
   | 'CONSENT_REQUIRED'
@@ -37,10 +76,22 @@ export type ApiErrorCode =
   | 'LOW_ACCURACY'
   | 'TOO_FAR'
   | 'VENUE_LIMIT'
-  | 'DAILY_LIMIT';
+  | 'DAILY_LIMIT'
+  | 'TESTING_OFF'
+  | 'UNAUTHORIZED'
+  | 'NOT_FOUND'
+  | 'METHOD_NOT_ALLOWED'
+  | 'SERVER_ERROR';
 
 export interface ApiError {
   error: { code: ApiErrorCode; message: string };
+}
+
+/** One page of a table, for the snapshot job. */
+export interface ExportPage {
+  fields: string[];
+  rows: (string | number | null)[][];
+  next: string | null;
 }
 
 export interface BucketScore {
@@ -63,13 +114,18 @@ export interface VenueScore {
   down_at_least: boolean;
   up_at_least: boolean;
   buckets: Partial<Record<TimeBucket, BucketScore>>;
-  tags: Record<string, [value: string, votes: number]>;
-  status: 'active' | 'delisted' | 'closed';
 }
 
 export interface MetricsFile {
   version: 1;
   region: string;
   generated_at: string;
+  /** Places with a test in the last 180 days. */
   venues: Record<string, VenueScore>;
+  /** Most common visitor answers, with the number of people who gave them. */
+  tags: Record<string, Record<string, [value: string, votes: number]>>;
+  /** Facts from owners. Always shown as "Reported by the owner". */
+  owner_facts: Record<string, Facts>;
+  /** Places removed at the owner's request or closed. The map leaves them out. */
+  hidden: string[];
 }

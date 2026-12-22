@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["node"], "allowImportingTsExtensions": true, "lib": ["ES2024", "DOM", "DOM.Iterable"], "paths": { "@shared/*": ["../../shared/*"] } },
+  "include": [".", "../vitest.config.ts"]
+}

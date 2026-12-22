@@ -5,7 +5,10 @@ import { type Language, LanguageProvider, makeTranslator, startLanguage } from '
 import { en } from '../i18n/en';
 import { tr } from '../i18n/tr';
 import { pinName } from '../map/pins';
+import enums from '@shared/contracts/enums.json';
+import { FACT_VALUES, OWNER_FIELDS, valueKey } from '../services/facts';
 import type { Venue } from '../services/venues';
+import { readForm } from './OwnerForm';
 import { VenuePanel } from './VenuePanel';
 
 afterEach(cleanup);
@@ -22,6 +25,7 @@ const venue: Venue = {
   datasets: ['Overture', 'meta'],
   missingSince: null,
   score: null,
+  ownerFacts: null,
   foldedName: 'deneme kafe',
   foldedDistrict: 'kadikoy',
 };
@@ -38,8 +42,6 @@ const score: VenueScore = {
   down_at_least: true,
   up_at_least: false,
   buckets: {},
-  tags: {},
-  status: 'active',
 };
 const show = (v: Venue, language: Language = 'en') =>
   render(
@@ -69,6 +71,49 @@ describe('venue panel', () => {
   });
   it('says when a venue has left the source data', () =>
     expect(show({ ...venue, missingSince: '2026-11-18.0' })).toContain('It may have closed.'));
+});
+
+describe('owner information', () => {
+  it('is shown in its own box, in both languages', () => {
+    const facts = { access: 'receipt_code', quota: 'time_capped', quota_minutes: 90 };
+    expect(show({ ...venue, ownerFacts: facts })).toContain('Reported by the ownerWi-Fi loginCode on the receiptWi-Fi limitTime limit: 90 minutes');
+    cleanup();
+    expect(show({ ...venue, ownerFacts: facts }, 'tr')).toContain('Süre sınırı: 90 dakika');
+  });
+  it('is left out when there is none, or only values this version does not know', () => {
+    expect(show(venue)).not.toContain('Reported by the owner');
+    cleanup();
+    expect(show({ ...venue, ownerFacts: { access: 'telepathy' } })).not.toContain('Reported by the owner');
+  });
+  it('has words for everything an owner can choose', () => {
+    for (const field of OWNER_FIELDS) {
+      for (const value of FACT_VALUES[field]) for (const words of [en, tr]) expect(words).toHaveProperty(valueKey(field, value));
+    }
+    expect([...OWNER_FIELDS]).toEqual(enums.owner_fields);
+  });
+  it('offers no form while the API is not online', () => expect(show(venue)).not.toContain('Do you run this place?'));
+});
+
+describe('the owner form', () => {
+  const read = (values: Record<string, string>) => {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(values)) data.set(name, value);
+    return readForm(data);
+  };
+  const contact = 'owner@example.com';
+  it('sends only what was filled in', () => {
+    expect(read({ request_type: 'update_specs', contact: ` ${contact} `, note: ' ', access: 'open', quota: '', ethernet: '' })).toEqual({
+      request_type: 'update_specs',
+      contact,
+      facts: { access: 'open' },
+    });
+    expect(read({ request_type: 'delist_venue', contact, note: 'Please' })).toEqual({ request_type: 'delist_venue', contact, note: 'Please' });
+  });
+  it('sends the size that belongs to the chosen limit', () => {
+    const sent = read({ request_type: 'update_specs', contact, quota: 'data_capped', quota_mb: '500' });
+    expect(sent?.facts).toEqual({ quota: 'data_capped', quota_mb: 500 });
+  });
+  it('refuses an update that changes nothing', () => expect(read({ request_type: 'update_specs', contact, note: '' })).toBeNull());
 });
 
 describe('pins', () => {

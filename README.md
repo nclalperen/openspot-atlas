@@ -2,7 +2,7 @@
 
 An open-source map of places in Istanbul where you can work on a laptop. Visitors will measure the internet speed, and the map will show what they measured.
 
-**Now:** the map shows about 20,000 cafés, libraries, coworking spaces, universities and other places, in Turkish and English. Speed tests are the next stage.
+**Now:** the map shows about 20,000 cafés, libraries, coworking spaces, universities and other places, in Turkish and English. Speed tests are the next stage. The server behind them is written but not online yet.
 
 - No account, ads, cookies or analytics
 - No Wi-Fi passwords, ever
@@ -40,10 +40,22 @@ cd ../web-app && npm ci && npm run dev
 ```
 
 ```bash
+(cd worker-api && npm ci && npm run typecheck && npm run lint && npm test)
+```
+
+```bash
+(cd snapshot && npm ci && npm run typecheck && npm run lint && npm test)
+```
+
+```bash
 ./scripts/audit_invariants.sh
 ```
 
 The last script checks the rules that must never be broken, such as no password fields and no stored IP addresses.
+
+## What the results will and will not prove
+
+There are no accounts, so a determined person could send false results. Limits per place and per day, medians, and showing how many people tested make that harder, and the maintainer can reject false tests. Results are what visitors reported, not verified measurements.
 
 ## Publish it
 

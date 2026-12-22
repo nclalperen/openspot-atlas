@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+/** A second copy of the site, built as if the API were online. The tests answer in its place. */
+export const OWNER_SITE = `http://localhost:${PORT}/owner/`;
+export const OWNER_API = 'http://localhost:4199';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -15,7 +18,13 @@ export default defineConfig({
   ],
   webServer: {
     // Uses the small offline catalogue, so results do not depend on live data.
-    command: `node ../scripts/copy_data.mjs ../pipeline/dist dist/data && npx vite preview --port ${PORT} --strictPort`,
+    command: [
+      'rm -rf dist-e2e && cp -r dist dist-e2e',
+      `VITE_API_BASE=${OWNER_API} npx vite build --outDir dist-e2e/owner --logLevel error`,
+      'node ../scripts/copy_data.mjs ../pipeline/dist dist-e2e/data',
+      'cp -r dist-e2e/data dist-e2e/owner/data',
+      `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+    ].join(' && '),
     port: PORT,
     reuseExistingServer: false,
   },

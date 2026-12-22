@@ -1,4 +1,4 @@
-import type { VenueScore } from '@shared/contracts/api_types';
+import type { MetricsFile, VenueScore } from '@shared/contracts/api_types';
 import vectors from '@shared/contracts/test_vectors.json';
 import enums from '@shared/contracts/enums.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,8 +21,6 @@ const score = (change: Partial<VenueScore> = {}): VenueScore => ({
   down_at_least: false,
   up_at_least: false,
   buckets: {},
-  tags: {},
-  status: 'active',
   ...change,
 });
 
@@ -50,11 +48,15 @@ const osm: OsmFile = {
   venues: [['v_4', 'Haritadaki Kafe', 40.97, 29.04, 0, null, 0]],
 };
 const files = (change: Partial<Files> = {}): Files => ({ catalog, osm, ibb: null, metrics: null, ...change });
-const metrics = (venues: Record<string, VenueScore>) => ({
-  version: 1 as const,
+const metrics = (venues: Record<string, VenueScore>, rest: Partial<MetricsFile> = {}): MetricsFile => ({
+  version: 1,
   region: 'istanbul',
   generated_at: '2026-12-22T00:00:00Z',
   venues,
+  tags: {},
+  owner_facts: {},
+  hidden: [],
+  ...rest,
 });
 const ids = (venues: { id: string }[]) => venues.map((v) => v.id);
 
@@ -82,10 +84,13 @@ describe('joinVenues', () => {
     expect(venues.slice(0, 3).map((v) => v.district)).toEqual([null, null, null]);
   });
   it('works with the catalogue alone', () => expect(joinVenues(files({ osm: null }))).toHaveLength(3));
-  it('hides delisted venues and treats expired scores as untested', () => {
-    const venues = joinVenues(files({ metrics: metrics({ v_1: score({ status: 'delisted' }), v_2: score({ tier: 'untested' }) }) }));
-    expect(ids(venues)).toEqual(['v_2', 'v_3', 'v_4']);
-    expect(venues[0]?.score).toBeNull();
+  it('hides removed and closed places, whether or not anyone tested them', () => {
+    const venues = joinVenues(files({ metrics: metrics({ v_1: score() }, { hidden: ['v_1', 'v_4'] }) }));
+    expect(ids(venues)).toEqual(['v_2', 'v_3']);
+  });
+  it('adds facts from the owner', () => {
+    const venues = joinVenues(files({ metrics: metrics({}, { owner_facts: { v_2: { access: 'open' } } }) }));
+    expect(venues.map((v) => v.ownerFacts)).toEqual([null, { access: 'open' }, null, null]);
   });
 });
 

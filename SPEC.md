@@ -50,6 +50,7 @@ openspot-atlas/
 ├── shared/
 │   ├── config/endpoints.json     # every URL used by any module
 │   ├── config/speed_profiles.json
+│   ├── config/limits.json        # daily limits, keeping times, consent version
 │   └── contracts/                # enums.json, asn_rules.json, api_types.ts, test_vectors.json
 ├── pipeline/
 │   ├── config/regions.yaml
@@ -60,14 +61,14 @@ openspot-atlas/
 │   ├── wrangler.jsonc
 │   ├── migrations/0001_init.sql
 │   ├── speed-blobs/              # generated at build, not committed
-│   ├── src/{index,routes,guards,speed,cron}/
+│   ├── src/{routes,guards}/      # plus index, cron, time; speed/ comes with the test
 │   └── tests/
 ├── snapshot/                     # scoring code and its tests
 ├── web-app/
 │   ├── src/{map,components,services,speed,bridge,i18n}/
 │   └── e2e/
 ├── android-app/app/src/main/java/<app id>/{bridge,data,collector,speed}/
-└── scripts/                      # audit_invariants.sh, build_icons.ts, owner_requests.ts
+└── scripts/                      # audit_invariants.sh, owner_requests.ts, reject_tests.ts, owner_issue.sh
 ```
 
 `endpoints.json` holds `siteBase`, `dataBase`, `apiBase`, `speedOrigin`, `tileStyleLight`, `tileStyleMinimal` and `allowedOrigins`.
@@ -103,7 +104,7 @@ openspot-atlas/
 | `laptop_policy` | `welcome`, `some_tables`, `some_hours`, `discouraged` |
 | `ethernet`, `ssh_blocked`, `vpn_blocked`, `git_blocked` | `yes`, `no` |
 
-An unreported field is absent. Do not store `unknown` votes.
+An unreported field is absent. Do not store `unknown` votes. Owners may report only `access`, `quota`, `power_outlets`, `laptop_policy` and `ethernet` (`owner_fields`): facts, not opinions or speeds.
 
 **Speed bands** (download / upload in Mbps, both must be met):
 
@@ -217,7 +218,7 @@ Read `sources[].dataset` and `sources[].license` for every venue and carry them 
 
 **Size budget:** catalogue ≤ 600 KB gzipped. It measured 414 KB with 17,366 venues *(tested)*.
 
-**Seeding:** use the statement below. An unchanged venue then costs no write quota, and a new one costs 1 row *(tested)*. Split seeding over several days if it would exceed 80,000 rows.
+**Seeding:** the seed files also carry the replaced IDs, and move an owner's decision to the new ID. Without that, a removed venue would come back when the source replaces its ID. For venues, use the statement below. An unchanged venue then costs no write quota, and a new one costs 1 row *(tested)*. Split seeding over several days if it would exceed 80,000 rows.
 
 ```sql
 INSERT INTO venues (id, lat, lng, radius_m, active) VALUES (?, ?, ?, ?, ?)
@@ -237,7 +238,8 @@ WHERE lat IS NOT excluded.lat OR lng IS NOT excluded.lng
 | CPU time | 10 ms/request | Stream; never build large responses in code |
 | D1 rows written | 100,000/day | 2 per accepted test |
 | D1 rows read | 5,000,000/day | Mostly the 4 daily exports |
-| D1 queries | 50/request | At most 5; `batch()` counts as 1 |
+| D1 queries | 50/request | 2: one lookup and one `batch()`, which counts as 1 |
+| SQL statement | 100 KB | Seed 500 rows per statement |
 
 Requests are the tightest limit: about 4,500 tests would use the whole day. Accept at most **3,000 measurements a day** *(proposed)*, then return `DAILY_LIMIT`.
 
@@ -314,8 +316,9 @@ CREATE TABLE daily_counters (
 ) WITHOUT ROWID;
 ```
 
+- `tag_votes.value` for `quota` includes the size, as in `data_capped:500`, so the kind and size always change together.
 - `day` and `time_bucket` are set by the server in `Europe/Istanbul`. No finer time is stored.
-- A second test by the same reporter at the same venue on the same day replaces the first.
+- A second test by the same reporter at the same venue on the same day replaces the first. If the maintainer rejected the first, the replacement stays rejected.
 
 ### 5.3 Reporter ID
 
@@ -349,7 +352,7 @@ reporter = first 16 hex of HMAC-SHA256(secret, venue_id + "|" + "YYYY-MM")
 }
 ```
 
-Check in this order and stop at the first failure:
+While `SPEED_TEST_ENABLED` is not `true`, refuse everything with 503 `TESTING_OFF`. Otherwise check in this order and stop at the first failure:
 
 | # | Check | Status and code |
 |---|---|---|
@@ -358,9 +361,9 @@ Check in this order and stop at the first failure:
 | 3 | Rate limit binding: 10 submissions per 60 s per IP. The key exists only in the binding | 429 `SLOW_DOWN` |
 | 4 | Network is not a VPN or data centre (§5.5) | 422 `VPN_OR_DATACENTER` |
 | 5 | Network is not mobile. `source = web` only | 422 `MOBILE_NETWORK` |
-| 6 | Venue exists after following one alias, and is active | 404 `VENUE_NOT_FOUND` |
+| 6 | Venue exists after following one alias, is active, and is not delisted or closed | 404 `VENUE_NOT_FOUND` |
 | 7 | Location (rules below) | 422 `LOW_ACCURACY` or `TOO_FAR` |
-| 8 | Venue has under 30 tests today, and the city is under its daily limit | 429 `VENUE_LIMIT` or `DAILY_LIMIT` |
+| 8 | Venue has under 30 tests today by other people, and the city is under its daily limit | 429 `VENUE_LIMIT` or `DAILY_LIMIT` |
 | 9 | Save the test and add 1 to the counter in one `batch()` | 201 |
 
 **Location rules**
@@ -391,26 +394,29 @@ Apple Private Relay and VPN users are refused. The message must say how to turn 
 |---|---|---|
 | `GET /v1/health` | Version, whether testing is on | No database access |
 | `POST /v1/venues/:id/tags` | One or more tag votes | Checks 1, 3, 6 and 8. One vote per reporter and field; a new vote replaces the old |
-| `POST /v1/venues/:id/owner-request` | Update, delist or closed | 3 per hour per IP in the binding, 100 a day overall |
-| `GET /v1/internal/export` | Paged rows for the snapshot job | `Authorization: Bearer`, compared in constant time |
+| `POST /v1/venues/:id/owner-request` | Update, delist or closed | 3 per 60 s per IP, 5 waiting per venue, 100 a day overall |
+| `GET /v1/internal/export` | Paged rows for the snapshot job: `measurements`, `tag_votes`, `venue_overrides` | `Authorization: Bearer`, compared in constant time. Never owner contacts |
+| `GET /v1/internal/waiting` | Number of owner requests waiting | Same token |
 | `GET /speed/down`, `POST /speed/up` | Speed test (§7.2) | 120 requests per 60 s per IP |
 
 - CORS allows only origins in `allowedOrigins`, including `https://appassets.androidplatform.net` for the Android app.
-- Rate limits are per Cloudflare location and approximate. Treat them as a speed bump, not a guarantee.
+- Cloudflare's rate-limit binding only offers windows of 10 or 60 seconds. Limits are per Cloudflare location and approximate. Treat them as a speed bump, not a guarantee.
 - Never log request bodies, IP headers or coordinates.
+- Keep `observability` off in `wrangler.jsonc`. Cloudflare turns it on for new Workers, and its request logs keep headers, which can include the visitor's IP address.
+- Accept JSON only by its content type, so another website cannot post without a CORS check.
 
 **Owner requests**
 1. The form asks for a contact address and says why and for how long it is kept.
 2. The snapshot job opens or updates a GitHub issue with only the *number* waiting. GitHub then emails the maintainer.
 3. The maintainer runs `scripts/owner_requests.ts` to list, approve or reject. They check the person through the venue's own public website or social account.
-4. Approval writes `venue_overrides`. Owner-supplied facts are always labelled "Reported by the owner".
+4. Approval writes `venue_overrides`. The script copies the facts inside the database, so text from strangers never becomes part of a command. `restore` undoes a removal. Owner-supplied facts are always labelled "Reported by the owner".
 5. Contact details are deleted 30 days after a decision, and after 90 days in any case.
 
 **Daily cleanup (Cron Trigger):** delete tests older than 180 days, votes older than 365 days, expired owner requests, and counters older than 7 days.
 
 ### 5.7 What this does not stop
 
-There are no accounts, so a determined person can send false data by inventing reporters and coordinates. The defences are limits per venue and city, medians, showing how many people tested, and a maintainer command that marks tests as rejected by venue, day or network. Say this plainly in the README. Do not claim results are verified.
+There are no accounts, so a determined person can send false data by inventing reporters and coordinates. The defences are limits per venue and city, medians, showing how many people tested, and `scripts/reject_tests.ts`, which marks tests as rejected by venue, day or network. Say this plainly in the README. Do not claim results are verified.
 
 ## 6. Scores and web app
 
@@ -423,7 +429,8 @@ Pure functions, run every 6 hours. Ignore rejected rows and rows older than 180 
 - **Published values:** median download, upload and latency. Add the 25th percentile upload ("slower moments") when there are at least 4 tests.
 - **"At least" flag:** if the chosen value came from a capped test (§7.4), show "at least X".
 - **Time buckets:** `weekday_am` is Mon-Fri 06:00-12:59, `weekend` is Sat-Sun, `weekday_pm` is everything else. Publish a bucket only with 2 or more tests.
-- **People:** the highest number of distinct reporters in any single calendar month.
+- **People:** the highest number of distinct reporters in any single calendar month. Reporter IDs also depend on the venue ID, so count tests sent to a replaced ID separately.
+- **Server:** the one that belongs to the published latency.
 
 **Test vector** *(tested)*: ages 1, 10, 35, 70, 120 days; downloads 42, 18, 55, 30, 8; uploads 12, 6, 20, 9, 2.
 Total weight 2.643601. Median download 42, median upload 12, 25th percentile upload 6.
@@ -440,7 +447,7 @@ Total weight 2.643601. Median download 42, median upload 12, 25th percentile upl
 | `medium` | Total weight ≥ 1.5, people ≥ 2, newest within 60 days |
 | `low` | Any other tested venue. If people = 1, label it "Tested by one person" |
 
-**Tags:** use votes from the last 180 days. Show the most common value with its vote count. On a tie, show nothing. One vote reads "1 person says".
+**Tags:** use votes from the last 180 days. Show the most common value with its vote count. On a tie, show nothing. One vote reads "1 person says". For a quota, count the kind first, then its size among those who chose that kind.
 
 ### 6.2 Snapshot file and publishing
 
@@ -454,15 +461,19 @@ Total weight 2.643601. Median download 42, median upload 12, 25th percentile upl
       "tier": "tested", "confidence": "medium", "tests": 6, "people": 3, "last_day": "2026-12-18",
       "down": 42.1, "up": 12.4, "up_p25": 6.2, "latency": 9.4, "server": "IST",
       "down_at_least": false, "up_at_least": false,
-      "buckets": { "weekday_pm": { "down": 38.0, "up": 11.2, "tests": 4 } },
-      "tags": { "power_outlets": ["many", 3] },
-      "status": "active"
+      "buckets": { "weekday_pm": { "down": 38.0, "up": 11.2, "tests": 4 } }
     }
-  }
+  },
+  "tags": { "v_9f3a1c2e8b40": { "power_outlets": ["many", 3] } },
+  "owner_facts": { "v_9f3a1c2e8b40": { "access": "open" } },
+  "hidden": ["v_1554d8cef943"]
 }
 ```
 
-- `publish.yml` exports from the API, scores, builds the site and deploys to GitHub Pages. Nothing is committed to the repository.
+- `tags`, `owner_facts` and `hidden` stand beside `venues`, because a place can have any of them without a test.
+- `hidden` lists removed and closed places without saying which. Publish nothing else about them. The browser leaves them out.
+- `publish.yml` exports from the API, scores, builds the site and deploys to GitHub Pages. Nothing is committed to the repository. Its API steps are skipped while `apiBase` is null.
+- The export holds single tests. Never cache it or attach it to a workflow run.
 - If the export fails, keep the previous snapshot and fail the job visibly.
 - GitHub turns off scheduled jobs after 60 days without repository activity. Each run must re-enable its own workflow through the GitHub API. The site must also show "Data last updated …" and a warning after 24 hours.
 
@@ -513,7 +524,7 @@ All filtering happens in the browser on the loaded files.
 3. **Untested:** "No one has tested this place yet." Never show an estimate.
 4. **Access and quota.** For open networks add: "Open network. Avoid sensitive work without extra protection."
 5. **Workability tags** with vote counts, and owner-reported facts in a separate labelled box.
-6. **Buttons:** Test this place, Update info, Own this place?
+6. **Buttons:** Test this place, Update info, Do you run this place? Hide each one while the API behind it is off.
 
 **Languages:** Turkish and English from the first release, chosen from the browser setting. No text may be hard-coded in components.
 

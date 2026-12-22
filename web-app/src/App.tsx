@@ -47,7 +47,8 @@ export function App() {
     loadAtlas().then(
       (loaded) => {
         const tested = countTested(loaded.venues, loaded.manifest.launch_area.bbox);
-        setFilters(startFilters(tested >= ENOUGH_TESTED));
+        // Keep what someone typed while the places were loading.
+        setFilters(({ query }) => ({ ...startFilters(tested >= ENOUGH_TESTED), query }));
         setAtlas(loaded);
       },
       () => setFailed(true),

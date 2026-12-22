@@ -120,6 +120,20 @@ def check_no_ip_logging(root: Path) -> list[str] | None:
     return problems
 
 
+def check_request_logs_off(root: Path) -> list[str] | None:
+    """Cloudflare's own logs are on by default and keep headers, including the visitor's IP address."""
+    file = root / "worker-api" / "wrangler.jsonc"
+    if not file.is_file():
+        return None
+    text = re.sub(r"^\s*//.*$", "", file.read_text(encoding="utf-8"), flags=re.M)
+    blocks = re.findall(r'"observability"\s*:\s*(\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})', text)
+    if blocks and all(re.fullmatch(r'\{\s*"enabled"\s*:\s*false\s*,?\s*\}', block) for block in blocks):
+        return []
+    return [
+        f'{file.relative_to(root)}: must contain "observability": {{ "enabled": false }} and nothing more'
+    ]
+
+
 def check_no_google_services(root: Path) -> list[str] | None:
     folder = root / "android-app"
     if not folder.is_dir():
@@ -207,6 +221,7 @@ CHECKS: list[tuple[str, Check]] = [
     ("No router or phone identifiers sent", check_no_identifiers),
     ("No stored IP address or position", check_no_stored_position),
     ("No IP address logging", check_no_ip_logging),
+    ("Cloudflare request logs off", check_request_logs_off),
     ("No Google services", check_no_google_services),
     ("No hard-coded addresses", check_no_hard_coded_addresses),
     ("Speed library reporting off", check_speed_library_reporting),

@@ -16,7 +16,7 @@ const policy = [
   "img-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  `connect-src 'self' ${origins(endpoints.tileStyleLight, endpoints.tileStyleMinimal, endpoints.apiBase, endpoints.speedOrigin)}`,
+  `connect-src 'self' ${origins(endpoints.tileStyleLight, endpoints.tileStyleMinimal, process.env.VITE_API_BASE ?? endpoints.apiBase, endpoints.speedOrigin)}`,
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');

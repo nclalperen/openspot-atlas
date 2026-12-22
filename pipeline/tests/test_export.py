@@ -10,6 +10,8 @@ from src.model import Venue, venue_id
 
 from conftest import FIXTURES
 
+SCHEMA = (ROOT / "worker-api" / "migrations" / "0001_init.sql").read_text(encoding="utf-8")
+
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
@@ -133,9 +135,7 @@ def test_a_sudden_drop_stops_the_build(built, tmp_path):
 
 def test_seeding_twice_changes_nothing(built):
     db = sqlite3.connect(":memory:")
-    db.execute(
-        "CREATE TABLE venues (id TEXT PRIMARY KEY, lat REAL, lng REAL, radius_m INTEGER, active INTEGER)"
-    )
+    db.executescript(SCHEMA)
     sql = (built / "unpublished" / "seed_01.sql").read_text(encoding="utf-8")
     db.executescript(sql)
     first = db.total_changes
@@ -179,3 +179,33 @@ def test_live_run_survives_unreachable_optional_sources(monkeypatch, tmp_path, r
     inputs = export.read_live(region, tmp_path)
     assert len(inputs.osm) == 6
     assert "saved copy" in inputs.skipped[0].reason
+
+
+def test_a_removal_follows_a_venue_to_its_new_id():
+    seed = "\n".join(export.alias_statements(export.State(aliases={"v_old": "v_new", "v_older": "v_new"})))
+    with sqlite3.connect(":memory:") as db:
+        db.executescript(SCHEMA)
+        db.execute("INSERT INTO venue_overrides VALUES ('v_old', 'delisted', NULL, '2026-12-22')")
+        db.execute("INSERT INTO venue_overrides VALUES ('v_other', 'closed', NULL, '2026-12-22')")
+        db.executescript(seed)
+        assert db.execute("SELECT venue_id, status FROM venue_overrides ORDER BY 1").fetchall() == [
+            ("v_new", "delisted"),
+            ("v_other", "closed"),
+        ]
+        before = db.total_changes
+        db.executescript(seed)
+        assert db.total_changes == before
+
+
+def test_no_replaced_ids_means_no_statements():
+    assert export.alias_statements(export.State()) == []
+
+
+def test_every_seed_statement_fits_the_database_limit(region):
+    venues = [
+        Venue(source_key="", id=f"v_{i:012x}", name="A", lat=40.98765, lng=29.01234, category="cafe")
+        for i in range(1200)
+    ]
+    statements = export.seed_statements(venues, region)
+    assert len(statements) == 3
+    assert max(len(s.encode()) for s in statements) < 100_000

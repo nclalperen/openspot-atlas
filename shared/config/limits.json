@@ -1,0 +1,22 @@
+{
+  "timezone": "Europe/Istanbul",
+  "consent_version": 1,
+  "max_body_bytes": 4096,
+  "max_accuracy_m": 100,
+  "max_distance_m": 150,
+  "tests_per_venue_per_day": 30,
+  "tests_per_day": 3000,
+  "tag_reporters_per_venue_per_day": 30,
+  "tag_votes_per_day": 10000,
+  "owner_requests_per_day": 100,
+  "owner_requests_waiting_per_venue": 5,
+  "contact_length": [5, 200],
+  "note_length": 1000,
+  "quota_mb": [1, 100000],
+  "quota_minutes": [1, 1440],
+  "keep_tests_days": 180,
+  "keep_votes_days": 365,
+  "keep_owner_requests_days": 90,
+  "keep_decided_owner_requests_days": 30,
+  "keep_counters_days": 7
+}

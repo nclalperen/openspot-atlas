@@ -12,6 +12,8 @@
     "vpn_blocked": ["yes", "no"],
     "git_blocked": ["yes", "no"]
   },
+  "owner_fields": ["access", "quota", "power_outlets", "laptop_policy", "ethernet"],
+  "owner_request": ["update_specs", "delist_venue", "report_closed"],
   "speed_bands": [
     { "id": "fast", "min_down": 50, "min_up": 15 },
     { "id": "good", "min_down": 20, "min_up": 8 },

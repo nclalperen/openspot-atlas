@@ -13,6 +13,13 @@
     "up": [12, 6, 20, 9, 2],
     "expected": { "total_weight": 2.643601, "down_p50": 42, "up_p50": 12, "up_p25": 6 }
   },
+  "tiers": [
+    { "age": 0, "tier": "tested" },
+    { "age": 90, "tier": "tested" },
+    { "age": 91, "tier": "stale" },
+    { "age": 180, "tier": "stale" },
+    { "age": 181, "tier": null }
+  ],
   "fold": [
     ["Kadıköy", "kadikoy"],
     ["IŞIK ÇAĞ Kütüphanesi", "isik cag kutuphanesi"],

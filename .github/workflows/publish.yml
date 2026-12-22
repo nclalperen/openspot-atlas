@@ -17,6 +17,7 @@ permissions:
   pages: write
   id-token: write
   actions: write # keep this schedule switched on
+  issues: write # say how many owner requests are waiting
 
 concurrency:
   group: publish
@@ -54,6 +55,19 @@ jobs:
           key: overpass-${{ github.run_id }}
           restore-keys: overpass-
 
+      # Steps that need the API are skipped while apiBase in shared/config/endpoints.json is null.
+      - id: api
+        run: echo "base=$(node -p "require('./shared/config/endpoints.json').apiBase ?? ''")" >> "$GITHUB_OUTPUT"
+
+      # If this fails, the run stops here and the scores that are already live stay up.
+      # snapshot/work holds single tests: never cache it or attach it to the run.
+      - name: Download tests and owner decisions
+        if: steps.api.outputs.base != ''
+        working-directory: snapshot
+        env:
+          EXPORT_TOKEN: ${{ secrets.EXPORT_TOKEN }}
+        run: node src/main.ts fetch
+
       - name: Build the venue files
         working-directory: pipeline
         env:
@@ -65,8 +79,17 @@ jobs:
           if [ "$IGNORE_PREVIOUS" != "true" ]; then
             python -m src.previous --region "$REGION" --site "$SITE" --out previous
           fi
-          python -m src.export --region "$REGION" --previous previous --out dist
+          community=()
+          if [ -f ../snapshot/work/community-ids.json ]; then
+            community=(--community-ids ../snapshot/work/community-ids.json)
+          fi
+          python -m src.export --region "$REGION" --previous previous --out dist "${community[@]}"
           find dist/raw -name 'overpass-*.json' | sort | head -n -1 | xargs -r rm
+
+      - name: Score the tests
+        if: steps.api.outputs.base != ''
+        working-directory: snapshot
+        run: node src/main.ts score --region "$REGION"
 
       - name: Check the rules on the real catalogue
         run: ./scripts/audit_invariants.sh
@@ -96,6 +119,13 @@ jobs:
             gh release create "$tag" "$file" --latest=false --title "Source data $release" \
               --notes "Places for $REGION from Overture Maps release $release. Licences: see DATA_LICENSES.md."
           fi
+
+      - name: Say how many owner requests are waiting
+        if: steps.api.outputs.base != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPORT_TOKEN: ${{ secrets.EXPORT_TOKEN }}
+        run: ./scripts/owner_issue.sh "$(node snapshot/src/main.ts waiting)"
 
       # GitHub switches schedules off after 60 days without activity in the repository.
       - name: Keep the schedule on

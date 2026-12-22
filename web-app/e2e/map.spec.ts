@@ -55,6 +55,22 @@ test('search ignores Turkish letters and finds districts', async ({ page }) => {
   await expect(page.getByText('Nothing matches “zzzz”')).toBeVisible();
 });
 
+test('keeps what was typed while the places were still loading', async ({ page }) => {
+  let release = () => {};
+  const typed = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route('**/istanbul.catalog.v1.json', async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto('./');
+  await page.getByRole('searchbox').fill('uskudar deneme');
+  release();
+  await expect(page.locator('#results h2')).toHaveText('1 place found');
+  await expect(page.getByRole('searchbox')).toHaveValue('uskudar deneme');
+});
+
 test('the list works with the keyboard alone', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a keyboard');
   await open(page);
@@ -123,8 +139,8 @@ test('measured speeds appear on the list, in the panel and in the filters', asyn
     const catalog = await (await page.request.get('./data/istanbul.catalog.v1.json')).json();
     id = catalog.venues.find((v: string[]) => v[1] === 'Deneme Kafe')[0];
     const score = { tier: 'tested', confidence: 'medium', tests: 6, people: 3, last_day: '2026-12-18', down: 42.1, up: 12.4 };
-    const rest = { up_p25: 6.2, latency: 9.4, server: 'IST', down_at_least: false, up_at_least: false, buckets: {}, tags: {}, status: 'active' };
-    await route.fulfill({ json: { version: 1, region: 'istanbul', generated_at: '2026-12-22T00:00:00Z', venues: { [id]: { ...score, ...rest } } } });
+    const rest = { up_p25: 6.2, latency: 9.4, server: 'IST', down_at_least: false, up_at_least: false, buckets: {} };
+    await route.fulfill({ json: { version: 1, region: 'istanbul', generated_at: '2026-12-22T00:00:00Z', venues: { [id]: { ...score, ...rest } }, tags: {}, owner_facts: {}, hidden: [] } });
   });
   await open(page);
   await expect(page.getByText('No speeds yet.')).toBeHidden();

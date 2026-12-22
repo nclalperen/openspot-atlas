@@ -46,6 +46,27 @@ FIELDS = "shared/contracts/catalog_fields.json"
 FIELDS_TEXT = json.dumps(ALLOWED)
 
 CASES = [
+    (
+        audit.check_request_logs_off,
+        {"worker-api/wrangler.jsonc": '{\n  // note\n  "observability": { "enabled": false }\n}'},
+        {"worker-api/wrangler.jsonc": '{ "name": "api" }'},
+    ),
+    (
+        audit.check_request_logs_off,
+        {"worker-api/wrangler.jsonc": '{ "observability": { "enabled": false } }'},
+        {
+            "worker-api/wrangler.jsonc": '{\n  // "observability": { "enabled": false }\n'
+            '  "observability": { "enabled": true }\n}'
+        },
+    ),
+    (
+        audit.check_request_logs_off,
+        {"worker-api/wrangler.jsonc": '{ "observability": { "enabled": false } }'},
+        {
+            "worker-api/wrangler.jsonc": '{ "observability": { "enabled": false, '
+            '"logs": { "enabled": true } } }'
+        },
+    ),
     (audit.check_no_passwords, {SQL: GOOD_TABLES}, {SQL: bad_column("venues", "wifi_password")}),
     (
         audit.check_no_passwords,

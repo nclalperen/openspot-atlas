@@ -1,11 +1,13 @@
-import { ArrowLeft, Check, ExternalLink, Link, TriangleAlert } from 'lucide';
+import { ArrowLeft, Check, ExternalLink, Link, Store, TriangleAlert } from 'lucide';
 import { useEffect, useRef, useState } from 'react';
 import type { VenueScore } from '@shared/contracts/api_types';
-import { LINKS } from '../config';
+import { API_BASE, LINKS } from '../config';
 import { useI18n } from '../i18n';
 import { type Point, haversine } from '../services/geo';
+import { listFacts } from '../services/facts';
 import type { Venue } from '../services/venues';
 import { Icon } from './Icon';
+import { OwnerForm } from './OwnerForm';
 import { SpeedBadge } from './SpeedBadge';
 
 function Speed({ score }: { score: VenueScore }) {
@@ -50,7 +52,10 @@ const SOURCES: Record<Venue['layer'], string> = {
 };
 
 export function VenuePanel({ venue, me, onBack }: { venue: Venue; me: Point | null; onBack: () => void }) {
-  const { t, distance } = useI18n();
+  const i18n = useI18n();
+  const { t, distance } = i18n;
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const ownerFacts = venue.ownerFacts ? listFacts(venue.ownerFacts, i18n) : [];
   const heading = useRef<HTMLHeadingElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -94,6 +99,20 @@ export function VenuePanel({ venue, me, onBack }: { venue: Venue; me: Point | nu
         </section>
       )}
 
+      {ownerFacts.length > 0 && (
+        <section className="mt-5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-3">
+          <h3 className="mb-2 font-bold">{t('ownerReported')}</h3>
+          <dl className="space-y-1 text-sm">
+            {ownerFacts.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className="text-slate-600">{label}</dt>
+                <dd className="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       <div className="mt-5 flex flex-col items-start border-t border-slate-200 pt-3">
         <a className="quiet -ml-2" href={LINKS.osmMap + spot} target="_blank" rel="noreferrer">
           <Icon node={ExternalLink} size={18} />
@@ -107,8 +126,15 @@ export function VenuePanel({ venue, me, onBack }: { venue: Venue; me: Point | nu
           <Icon node={copied ? Check : Link} size={18} />
           <span aria-live="polite">{t(copied ? 'linkCopied' : 'copyLink')}</span>
         </button>
+        {API_BASE && (
+          <button type="button" className="quiet -ml-2" onClick={() => setOwnerOpen(true)}>
+            <Icon node={Store} size={18} />
+            {t('ownerAsk')}
+          </button>
+        )}
       </div>
       <p className="mt-3 text-[13px] text-slate-600">{t('source', { source })}</p>
+      {API_BASE && <OwnerForm key={venue.id} api={API_BASE} venue={venue} open={ownerOpen} onClose={() => setOwnerOpen(false)} />}
     </article>
   );
 }

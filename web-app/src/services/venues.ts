@@ -1,4 +1,4 @@
-import type { MetricsFile, VenueScore } from '@shared/contracts/api_types';
+import type { Facts, MetricsFile, VenueScore } from '@shared/contracts/api_types';
 import enums from '@shared/contracts/enums.json';
 import { fold } from './text';
 import type { Bounds, Point } from './geo';
@@ -29,6 +29,7 @@ export interface Venue extends Point {
   datasets: readonly string[];
   missingSince: string | null;
   score: VenueScore | null;
+  ownerFacts: Facts | null;
   foldedName: string;
   foldedDistrict: string;
 }
@@ -86,10 +87,8 @@ const toCategory = (name: string | undefined): Category =>
 
 /** Joins the separately licensed files by venue ID. This happens only in the browser. */
 export function joinVenues({ catalog, osm, ibb, metrics }: Files): Venue[] {
-  const score = (id: string) => {
-    const found = metrics?.venues[id];
-    return found && found.tier !== 'untested' ? found : null;
-  };
+  const reported = (id: string) => ({ score: metrics?.venues[id] ?? null, ownerFacts: metrics?.owner_facts[id] ?? null });
+  const hidden = new Set(metrics?.hidden);
   const foldedDistricts = osm?.districts.map(fold) ?? [];
   const districtAt = (index: number | null) => ({
     district: (index !== null && osm?.districts[index]) || null,
@@ -112,7 +111,7 @@ export function joinVenues({ catalog, osm, ibb, metrics }: Files): Venue[] {
     wifi: osm?.wifi[id] ?? null,
     datasets: catalog.datasets.filter((_, bit) => (mask >> bit) & 1).map((d) => d.name),
     missingSince: catalog.missing_since[id] ?? null,
-    score: score(id),
+    ...reported(id),
     foldedName: fold(name),
   }));
   for (const [id, name, lat, lng, category, wifi, district] of osm?.venues ?? []) {
@@ -126,14 +125,14 @@ export function joinVenues({ catalog, osm, ibb, metrics }: Files): Venue[] {
       layer: 'osm',
       ...districtAt(district),
       wifi,
-      score: score(id),
+      ...reported(id),
       foldedName: fold(name),
     });
   }
   for (const [id, name, lat, lng] of ibb?.venues ?? []) {
-    venues.push({ ...base, id, name, lat, lng, category: 'municipal_wifi', layer: 'ibb', score: score(id), foldedName: fold(name) });
+    venues.push({ ...base, id, name, lat, lng, category: 'municipal_wifi', layer: 'ibb', ...reported(id), foldedName: fold(name) });
   }
-  return venues.filter((v) => !v.score || v.score.status === 'active');
+  return hidden.size ? venues.filter((v) => !hidden.has(v.id)) : venues;
 }
 
 export type Band = 'fast' | 'good' | 'basic' | 'slow';
