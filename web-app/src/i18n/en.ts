@@ -154,6 +154,7 @@ export const en = {
   aboutLimits:
     'Places come from open data and nobody has checked each one. Some may have moved, closed or be in the wrong category.',
   aboutPrivacyTitle: 'Privacy',
+  privacyPolicy: 'Read the privacy policy',
   aboutPrivacy:
     'No account, cookies, ads or analytics. If you share your location, it stays on this device. The map background comes from OpenFreeMap, which sees your IP address as any website does.',
   aboutSources: 'Sources',

@@ -39,6 +39,20 @@ test('the published site offers no owner form while the API is off', async ({ pa
   await page.locator('#panel-body li button').first().click();
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Do you run this place?' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'About' }).click();
+  await expect(page.getByRole('dialog')).toContainText('No account, cookies');
+  await expect(page.getByRole('link', { name: 'Read the privacy policy' })).toHaveCount(0);
+});
+
+test('the form and the About window link the privacy policy in the chosen language', async ({ page }) => {
+  const policy = 'https://github.com/nclalperen/openspot-atlas/blob/main/PRIVACY_POLICY.md';
+  await openForm(page);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'Read the privacy policy' })).toHaveAttribute('href', `${policy}#english`);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Türkçe' }).click();
+  await page.getByRole('button', { name: 'Hakkında' }).click();
+  await expect(dialog.getByRole('link', { name: 'Gizlilik politikasını oku' })).toHaveAttribute('href', `${policy}#türkçe`);
 });
 
 test('an owner can send a correction', async ({ page }) => {

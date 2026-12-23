@@ -406,13 +406,13 @@ Apple Private Relay and VPN users are refused. The message must say how to turn 
 - Accept JSON only by its content type, so another website cannot post without a CORS check.
 
 **Owner requests**
-1. The form asks for a contact address and says why and for how long it is kept.
+1. The form asks for a contact address, says why and for how long it is kept, and links the privacy policy.
 2. The snapshot job opens or updates a GitHub issue with only the *number* waiting. GitHub then emails the maintainer.
 3. The maintainer runs `scripts/owner_requests.ts` to list, approve or reject. They check the person through the venue's own public website or social account.
 4. Approval writes `venue_overrides`. The script copies the facts inside the database, so text from strangers never becomes part of a command. `restore` undoes a removal. Owner-supplied facts are always labelled "Reported by the owner".
 5. Contact details are deleted 30 days after a decision, and after 90 days in any case.
 
-**Daily cleanup (Cron Trigger):** delete tests older than 180 days, votes older than 365 days, expired owner requests, and counters older than 7 days.
+**Daily cleanup (Cron Trigger):** delete tests and votes older than 180 days, expired owner requests, and counters older than 7 days.
 
 ### 5.7 What this does not stop
 
@@ -709,10 +709,14 @@ Night sightings are stored only for linked places and deleted after 14 days.
 | Data | Where | How long |
 |---|---|---|
 | Speed, day, part of day, venue, network number, server code, reporter ID | D1 | 180 days |
-| Tag votes and reporter ID | D1 | 365 days |
+| Tag votes and reporter ID | D1 | 180 days, as long as scoring uses them |
 | Owner contact | D1 | 30 days after a decision, 90 at most |
 | Device secret, linked places, night sightings | The phone or browser | Until deleted; sightings 14 days |
 | IP address, exact time, coordinates, Wi-Fi name or ID | **Not stored by us** | |
+
+Cloudflare keeps restorable copies of the database for 7 more days on the free plan.
+
+Create the database in the EU (`"jurisdiction": "eu"` in `wrangler.jsonc`, or `wrangler d1 create openspot-atlas --jurisdiction eu` by hand). It cannot be moved later.
 
 Reporter IDs are pseudonymous personal data under KVKK and GDPR. Say so.
 
@@ -724,7 +728,7 @@ Reporter IDs are pseudonymous personal data under KVKK and GDPR. Say so.
 - That location is checked once and not stored.
 - For background tests: when they run and how to stop them.
 
-`PRIVACY_POLICY.md` must be public before the first real submission, in Turkish and English. Have someone who knows KVKK review it, including the transfer of data abroad.
+`PRIVACY_POLICY.md` must be public before the first real submission, in Turkish and English. Have someone who knows KVKK review it, including the transfer of data abroad. The app links it once `apiBase` is set, and the audit fails if it is still a draft by then.
 
 ## 10. Acceptance numbers *(proposed)*
 

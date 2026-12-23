@@ -198,6 +198,7 @@ Check structure, not words. The interface may legitimately say "no password need
 | No router or phone identifiers sent | The same lists contain none of `bssid`, `ssid`, `mac`, `imei`, `android_id` |
 | No stored IP or position | `measurements` and `tag_votes` have no `ip`, `lat` or `lng` column |
 | No IP logging | No log call in `worker-api/src` references `CF-Connecting-IP`, `request.cf` or the request body |
+| Privacy policy finished before the API is online | With `apiBase` set, `PRIVACY_POLICY.md` exists, is not marked as a draft and has no unfilled brackets |
 | Cloudflare request logs off | `observability` is `{ "enabled": false }` in `wrangler.jsonc` |
 | No Google services | `com.google.android.gms` and `com.google.firebase` are absent from the resolved Gradle dependencies |
 | No hard-coded addresses | No `https://` address in source outside `endpoints.json`, tests and licence text |

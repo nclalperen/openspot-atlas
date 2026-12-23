@@ -74,7 +74,7 @@ Hukuki sebep: talepleri doğrulamak ve kötüye kullanımı önlemek için meşr
 
 **Hesaplama:** özetleri çıkarmak için testler, kodlarla birlikte ama IP adresi ve konum olmadan, 6 saatte bir GitHub'ın geçici bir bilgisayarına indirilir.
 
-**Ne kadar saklarız:** testleri 180 gün, oyları 365 gün. Geri yükleme kopyalarında 7 gün daha kalabilir.
+**Ne kadar saklarız:** testleri ve oyları 180 gün. Geri yükleme kopyalarında 7 gün daha kalabilir.
 
 **Vazgeçersen:** [YAPILACAK: sitede "Testlerimi sil" düğmesi]. Testlerinin hangileri olduğunu yalnızca tarayıcın bilir. Tarayıcı verilerini silersen biz de onları sana bağlayamayız.
 
@@ -84,7 +84,7 @@ Hukuki sebep: açık rızan (KVKK madde 5/1).
 
 | Kim | Ne için | Nerede |
 |---|---|---|
-| Cloudflare, Inc. (ABD) | Sunucu, veritabanı ve hız testi | Veritabanı: [AVRUPA BİRLİĞİ]. Bağlantıların Cloudflare'in başka ülkelerdeki merkezlerinden geçebilir. |
+| Cloudflare, Inc. (ABD) | Sunucu, veritabanı ve hız testi | Veritabanı: Avrupa Birliği. Bağlantıların Cloudflare'in başka ülkelerdeki merkezlerinden geçebilir. |
 | GitHub, Inc. (ABD) | Siteyi barındırmak ve özetleri hesaplamak | ABD ve başka ülkeler |
 | Hyperknot Software Kft. (Macaristan) | OpenFreeMap harita arka planı | Almanya ve Finlandiya |
 
@@ -182,7 +182,7 @@ Legal basis: legitimate interest in checking requests and preventing abuse (KVKK
 
 **How summaries are made:** every 6 hours the tests are downloaded to a temporary computer at GitHub, with their codes but without IP addresses or locations.
 
-**How long we keep it:** tests for 180 days, votes for 365 days. They can stay in restore copies for 7 more days.
+**How long we keep it:** tests and votes for 180 days. They can stay in restore copies for 7 more days.
 
 **If you change your mind:** [TO BUILD: a "Delete my tests" button on the site]. Only your browser knows which tests are yours. If you clear your browser data, we cannot link them to you either.
 
@@ -192,7 +192,7 @@ Legal basis: your explicit consent (KVKK Article 5/1).
 
 | Who | What for | Where |
 |---|---|---|
-| Cloudflare, Inc. (USA) | Server, database and speed test | Database: [EUROPEAN UNION]. Your connection may pass through Cloudflare's sites in other countries. |
+| Cloudflare, Inc. (USA) | Server, database and speed test | Database: European Union. Your connection may pass through Cloudflare's sites in other countries. |
 | GitHub, Inc. (USA) | Hosting the site and calculating the summaries | USA and other countries |
 | Hyperknot Software Kft. (Hungary) | OpenFreeMap map background | Germany and Finland |
 

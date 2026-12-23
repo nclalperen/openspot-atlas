@@ -10,6 +10,7 @@
     "https://appassets.androidplatform.net"
   ],
   "links": {
+    "privacyPolicy": "https://github.com/nclalperen/openspot-atlas/blob/main/PRIVACY_POLICY.md",
     "osmCopyright": "https://www.openstreetmap.org/copyright",
     "osmMap": "https://www.openstreetmap.org/",
     "openFreeMap": "https://openfreemap.org/",

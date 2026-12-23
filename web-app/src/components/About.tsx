@@ -1,9 +1,10 @@
 import { X } from 'lucide';
 import { useEffect, useRef } from 'react';
-import { LINKS } from '../config';
+import { API_BASE, LINKS } from '../config';
 import { useI18n } from '../i18n';
 import type { Atlas } from '../services/load';
 import { Icon } from './Icon';
+import { PrivacyLink } from './PrivacyLink';
 
 export function About({ open, atlas, onClose }: { open: boolean; atlas: Atlas | null; onClose: () => void }) {
   const { t, count } = useI18n();
@@ -40,6 +41,12 @@ export function About({ open, atlas, onClose }: { open: boolean; atlas: Atlas | 
         <p>{t('aboutLimits')}</p>
         <h3 className="pt-2 font-bold">{t('aboutPrivacyTitle')}</h3>
         <p>{t('aboutPrivacy')}</p>
+        {/* The policy is a draft until the API goes online. */}
+        {API_BASE && (
+          <p>
+            <PrivacyLink />
+          </p>
+        )}
         <h3 className="pt-2 font-bold">{t('aboutSources')}</h3>
         <ul className="space-y-1.5 text-sm">
           <li>

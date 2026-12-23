@@ -8,6 +8,7 @@ import { type Outcome, sendOwnerRequest } from '../services/api';
 import { FACT_VALUES, OWNER_FIELDS, valueKey } from '../services/facts';
 import type { Venue } from '../services/venues';
 import { Icon } from './Icon';
+import { PrivacyLink } from './PrivacyLink';
 
 const TYPES: readonly OwnerRequestType[] = ['update_specs', 'delist_venue', 'report_closed'];
 const [CONTACT_MIN, CONTACT_MAX] = limits.contact_length as [number, number];
@@ -175,6 +176,9 @@ export function OwnerForm({ api, venue, open, onClose }: Props) {
                 aria-describedby={`${id}contact-hint`}
                 className="field"
               />
+              <p className="mt-1.5 text-sm">
+                <PrivacyLink />
+              </p>
             </div>
             <div>
               <label htmlFor={`${id}note`} className="font-bold">

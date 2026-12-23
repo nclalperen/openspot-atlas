@@ -15,7 +15,7 @@
   "quota_mb": [1, 100000],
   "quota_minutes": [1, 1440],
   "keep_tests_days": 180,
-  "keep_votes_days": 365,
+  "keep_votes_days": 180,
   "keep_owner_requests_days": 90,
   "keep_decided_owner_requests_days": 30,
   "keep_counters_days": 7

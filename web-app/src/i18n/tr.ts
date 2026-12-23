@@ -156,6 +156,7 @@ export const tr: Record<MessageKey, string> = {
   aboutLimits:
     'Mekânlar açık veriden geliyor ve tek tek kontrol edilmedi. Bazıları taşınmış, kapanmış veya yanlış türde olabilir.',
   aboutPrivacyTitle: 'Gizlilik',
+  privacyPolicy: 'Gizlilik politikasını oku',
   aboutPrivacy:
     "Hesap, çerez, reklam ve analiz yok. Konumunu paylaşırsan bu cihazda kalır. Harita arka planı OpenFreeMap'ten gelir; her site gibi o da IP adresini görür.",
   aboutSources: 'Kaynaklar',

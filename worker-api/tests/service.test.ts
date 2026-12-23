@@ -88,14 +88,14 @@ describe('daily cleanup', () => {
     const ago = (days: number) => addDays('2026-12-22', -days);
     await api.run(addTest(ago(180), reporter(1)) + addTest(ago(181), reporter(2)));
     await api.run(
-      `INSERT INTO tag_votes VALUES ('${VENUE}', 'ethernet', '${reporter(1)}', 'yes', '${ago(365)}'), ('${VENUE}', 'ethernet', '${reporter(2)}', 'yes', '${ago(366)}')`,
+      `INSERT INTO tag_votes VALUES ('${VENUE}', 'ethernet', '${reporter(1)}', 'yes', '${ago(180)}'), ('${VENUE}', 'ethernet', '${reporter(2)}', 'yes', '${ago(181)}')`,
     );
     const request = (id: string, until: string) => `('${id}', '${VENUE}', 'delist_venue', 'owner@example.com', '{}', 'pending', '2026-01-01', '${until}')`;
     await api.run(`INSERT INTO owner_requests VALUES ${request('keep', '2026-12-23')}, ${request('drop', '2026-12-22')}`);
     await api.run(`INSERT INTO daily_counters VALUES ('${ago(7)}', 'tests', 1), ('${ago(8)}', 'tests', 1)`);
     expect((await api.cron(now)).outcome).toBe('ok');
     expect((await api.rows('measurements')).map((r) => r.day)).toEqual([ago(180)]);
-    expect((await api.rows('tag_votes')).map((r) => r.day)).toEqual([ago(365)]);
+    expect((await api.rows('tag_votes')).map((r) => r.day)).toEqual([ago(180)]);
     expect((await api.rows('owner_requests')).map((r) => r.id)).toEqual(['keep']);
     expect((await api.rows('daily_counters')).map((r) => r.day)).toEqual([ago(7)]);
   });
@@ -161,6 +161,17 @@ describe('time and place', () => {
     const point = ([lat = 0, lng = 0]: number[]) => ({ lat, lng });
     expect(haversine(point(a), point(b))).toBeCloseTo(metres, 1);
   });
-  it('keeps the keeping times promised in the privacy section', () =>
-    expect([limits.keep_tests_days, limits.keep_votes_days, limits.keep_owner_requests_days]).toEqual([180, 365, 90]));
+  it('does what the privacy policy promises, in both languages', () => {
+    const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    const policy = read('PRIVACY_POLICY.md');
+    expect(limits.keep_votes_days).toBe(limits.keep_tests_days);
+    expect(policy).toContain(`testleri ve oyları ${limits.keep_tests_days} gün`);
+    expect(policy).toContain(`tests and votes for ${limits.keep_tests_days} days`);
+    expect(policy).toContain(`kararımızdan ${limits.keep_decided_owner_requests_days} gün sonra`);
+    expect(policy).toContain(`${limits.keep_decided_owner_requests_days} days after our decision`);
+    expect(policy).toContain(`gönderdiğin günden ${limits.keep_owner_requests_days} gün sonra`);
+    expect(policy).toContain(`${limits.keep_owner_requests_days} days after you sent it`);
+    expect(policy).toContain('Database: European Union');
+    expect(read('worker-api/wrangler.jsonc')).toMatch(/"database_name": "openspot-atlas", "jurisdiction": "eu"/);
+  });
 });

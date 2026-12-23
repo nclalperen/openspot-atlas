@@ -13,7 +13,10 @@
     "SPEED_TEST_ENABLED": "false"
   },
   // Secret, set with "wrangler secret put EXPORT_TOKEN": lets the snapshot job read the tables.
-  "d1_databases": [{ "binding": "DB", "database_name": "openspot-atlas", "migrations_dir": "migrations" }],
+  // The privacy policy says the database is in the EU. Cloudflare cannot move it after it is created.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "openspot-atlas", "jurisdiction": "eu", "migrations_dir": "migrations" }
+  ],
   // Cloudflare only offers windows of 10 or 60 seconds. Counts are approximate and per location.
   "ratelimits": [
     { "name": "SUBMIT_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },

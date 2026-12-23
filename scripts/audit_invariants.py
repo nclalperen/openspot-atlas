@@ -134,6 +134,20 @@ def check_request_logs_off(root: Path) -> list[str] | None:
     ]
 
 
+def check_policy_ready(root: Path) -> list[str] | None:
+    """The owner form collects contact details as soon as the API has an address."""
+    endpoints = root / "shared" / "config" / "endpoints.json"
+    if not endpoints.is_file() or not json.loads(endpoints.read_text(encoding="utf-8")).get("apiBase"):
+        return None
+    policy = root / "PRIVACY_POLICY.md"
+    if not policy.is_file():
+        return ["PRIVACY_POLICY.md: missing, but apiBase is set"]
+    text = policy.read_text(encoding="utf-8")
+    problems = [f"PRIVACY_POLICY.md: still says {w}" for w in ("TASLAK", "DRAFT") if w in text]
+    gaps = re.findall(r"\[[^\[\]]+\](?![(\[])", text)
+    return problems + [f"PRIVACY_POLICY.md: {gap} is not filled in" for gap in gaps]
+
+
 def check_no_google_services(root: Path) -> list[str] | None:
     folder = root / "android-app"
     if not folder.is_dir():
@@ -222,6 +236,7 @@ CHECKS: list[tuple[str, Check]] = [
     ("No stored IP address or position", check_no_stored_position),
     ("No IP address logging", check_no_ip_logging),
     ("Cloudflare request logs off", check_request_logs_off),
+    ("Privacy policy finished before the API is online", check_policy_ready),
     ("No Google services", check_no_google_services),
     ("No hard-coded addresses", check_no_hard_coded_addresses),
     ("Speed library reporting off", check_speed_library_reporting),

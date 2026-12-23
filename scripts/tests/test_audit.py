@@ -47,6 +47,36 @@ FIELDS_TEXT = json.dumps(ALLOWED)
 
 CASES = [
     (
+        audit.check_policy_ready,
+        {
+            "shared/config/endpoints.json": '{"apiBase": "https://api.example"}',
+            "PRIVACY_POLICY.md": "Contact: [us](mailto:a@example.com)",
+        },
+        {"shared/config/endpoints.json": '{"apiBase": "https://api.example"}'},
+    ),
+    (
+        audit.check_policy_ready,
+        {
+            "shared/config/endpoints.json": '{"apiBase": "https://api.example"}',
+            "PRIVACY_POLICY.md": "Contact: [us](mailto:a@example.com)",
+        },
+        {
+            "shared/config/endpoints.json": '{"apiBase": "https://api.example"}',
+            "PRIVACY_POLICY.md": "**DRAFT**",
+        },
+    ),
+    (
+        audit.check_policy_ready,
+        {
+            "shared/config/endpoints.json": '{"apiBase": "https://api.example"}',
+            "PRIVACY_POLICY.md": "Contact: [us](mailto:a@example.com)",
+        },
+        {
+            "shared/config/endpoints.json": '{"apiBase": "https://api.example"}',
+            "PRIVACY_POLICY.md": "Contact: **[EMAIL]**",
+        },
+    ),
+    (
         audit.check_request_logs_off,
         {"worker-api/wrangler.jsonc": '{\n  // note\n  "observability": { "enabled": false }\n}'},
         {"worker-api/wrangler.jsonc": '{ "name": "api" }'},
